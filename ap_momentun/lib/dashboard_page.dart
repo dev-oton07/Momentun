@@ -1,8 +1,6 @@
-// lib/dashboard_page.dart
-
 import 'package:flutter/material.dart';
-import 'services/api_service.dart'; // Importa o serviço de API
-import 'calendario_horizontal.dart'; // Importação do calendário
+import 'services/api_service.dart';
+import 'calendario_horizontal.dart'; 
 
 class DashboardPage extends StatefulWidget {
   final Usuario usuario; // A tela recebe o usuário logado
@@ -19,146 +17,68 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void initState() {
     super.initState();
-    // Inicia a requisição para buscar as tarefas
     futureToDoTasks = fetchToDoTasks();
   }
 
-  // O MÉTODO BUILD CORRIGIDO E UNIFICADO
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF0F0F0),
-      // 1. DRAWER ADICIONADO AQUI, NO SCAFFOLD PRINCIPAL
-      // Substitua todo o seu widget Drawer por este
-      drawer: Drawer(
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            // NOVO CABEÇALHO QUE MOSTRA DADOS DO USUÁRIO
-            UserAccountsDrawerHeader(
-              accountName: Text(
-                widget.usuario.nome, // Pega o nome do usuário logado
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                ),
-              ),
-              accountEmail: Text(
-                // Se você tiver o email do usuário, pode colocar aqui.
-                // Ex: widget.usuario.email
-                "email.do.usuario@exemplo.com",
-                style: const TextStyle(fontWeight: FontWeight.w300),
-              ),
-              currentAccountPicture: const CircleAvatar(
-                backgroundColor: Colors.white,
-                child: Icon(Icons.person, size: 50, color: Colors.blue),
-              ),
-              decoration: const BoxDecoration(color: Colors.blue),
-            ),
-
-            // OPÇÃO DE PERFIL
-            ListTile(
-              leading: const Icon(Icons.person_outline),
-              title: const Text('Meu Perfil'),
-              onTap: () {
-                Navigator.pop(context); // Fecha o drawer
-                // Adicione sua navegação para a página de perfil aqui
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Navegando para a página de Perfil...'),
-                  ),
-                );
-              },
-            ),
-
-            const Divider(), // Adiciona uma linha de separação
-            // OPÇÃO DE SAIR (LOGOUT)
-            ListTile(
-              leading: const Icon(Icons.logout),
-              title: const Text('Sair'),
-              onTap: () {
-                Navigator.pop(context); // Fecha o drawer
-                // Adicione sua lógica de logout aqui.
-                // Geralmente, isso envolve limpar dados salvos e voltar para a tela de login.
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Saindo do aplicativo...')),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-      // O corpo da sua página continua aqui
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Padding horizontal apenas para o header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                16.0,
-                16.0,
-                16.0,
-                0,
-              ), // Ajuste no padding
-              child: _buildHeader(context),
-            ),
-            const SizedBox(height: 24),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: _buildHeader(widget.usuario),
+              ),
+              const SizedBox(height: 24),
+              const CalendarioHorizontal(),
+              const SizedBox(height: 24),
 
-            // Calendário Horizontal
-            const CalendarioHorizontal(),
-
-            const SizedBox(height: 24),
-
-            // O Expanded garante que a lista de tarefas ocupe o espaço restante
-            Expanded(
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Usa o FutureBuilder para carregar as tarefas ToDo
-                      _buildTaskSection(
-                        'To Do',
-                        futureToDoTasks,
-                        Colors.blue,
-                        Icons.circle_outlined,
-                      ),
-                      // Você pode adicionar outras seções de tarefas aqui
-                    ],
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTaskSection(
+                          'To Do',
+                          futureToDoTasks,
+                          Colors.blue,
+                          Icons.circle_outlined,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // 2. FUNÇÃO _buildHeader (SEM ALTERAÇÕES, JÁ ESTAVA CORRETA)
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(Usuario usuario) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         const Text(
           'Momentum',
-          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold), // Tamanho ajustado
         ),
-        IconButton(
-          icon: const Icon(Icons.menu, color: Colors.black),
-          onPressed: () {
-            // Este comando procura o Scaffold "pai" e abre o Drawer dele
-            Scaffold.of(context).openDrawer();
-          },
-          tooltip: 'Abrir menu de navegação',
+        const CircleAvatar(
+          backgroundColor: Colors.black,
+          child: Icon(Icons.person, color: Colors.white),
         ),
       ],
     );
   }
 
-  // 3. FUNÇÕES _buildTaskSection E _buildTaskCard (SEM ALTERAÇÕES)
   Widget _buildTaskSection(
     String title,
     Future<List<ToDoTask>> futureTasks,
@@ -177,7 +97,7 @@ class _DashboardPageState extends State<DashboardPage> {
           future: futureTasks,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(child: CircularProgressIndicator()); // Centralizado
             } else if (snapshot.hasError) {
               return Text('Erro: ${snapshot.error}');
             } else if (snapshot.hasData && snapshot.data!.isNotEmpty) {

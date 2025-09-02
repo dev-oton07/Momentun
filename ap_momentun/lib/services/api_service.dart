@@ -68,38 +68,26 @@ class ToDoTask {
 /// --------------------- Funções da API --------------------- ///
 
 /// Função para logar um usuário usando a rota GET da API.
-/// IMPORTANTE: Usar GET para login não é seguro, pois a senha
-/// fica visível na URL. Apenas para fins de estudo.
 Future<Usuario?> loginUsuario(String email, String senha) async {
   try {
-    // Constrói a URL com os parâmetros de consulta (query parameters)
     final url = Uri.parse('$_apiUrl/login?Email=$email&Senha=$senha');
-
-    // Faz a requisição GET
     final response = await http.get(url);
-
-    // Verifica o código de status da resposta
     if (response.statusCode == 200) {
-      // Login bem-sucedido. A API retorna um único objeto JSON.
       final Map<String, dynamic> jsonResponse = json.decode(response.body);
       return Usuario.fromJson(jsonResponse);
     } else if (response.statusCode == 401) {
-      // Credenciais inválidas, conforme definido na sua API
       print('Erro de login: Credenciais inválidas.');
       return null;
     } else {
-      // Outro erro HTTP
       print('Erro ao tentar logar: ${response.statusCode}');
       return null;
     }
   } catch (e) {
-    // Erro de rede ou outro problema
     print('Erro de conexão: $e');
     return null;
   }
 }
 
-/// Função para buscar todas as tarefas pendentes (To Do).
 Future<List<ToDoTask>> fetchToDoTasks() async {
   try {
     final response = await http.get(Uri.parse('$_apiUrl/todo'));

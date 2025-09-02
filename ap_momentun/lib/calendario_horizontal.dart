@@ -1,4 +1,3 @@
-// lib/calendario_horizontal.dart
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -17,18 +16,17 @@ class _CalendarioHorizontalState extends State<CalendarioHorizontal> {
   late int _diaAtualIndex;
   int? _diaSelecionadoIndex;
 
-  // Define uma largura fixa para cada item da lista
   final double _itemWidth = 65.0;
 
   @override
   void initState() {
     super.initState();
-    initializeDateFormatting('pt_BR', null); // Inicializa para português
+    initializeDateFormatting('pt_BR', null);
 
     _scrollController = ScrollController();
     _gerarDiasDoMes();
 
-    _diaSelecionadoIndex = _diaAtualIndex; // Inicia com o dia atual selecionado
+    _diaSelecionadoIndex = _diaAtualIndex;
 
     // Rola para o dia atual APÓS a interface ser construída
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -98,8 +96,6 @@ class _CalendarioHorizontalState extends State<CalendarioHorizontal> {
         setState(() {
           _diaSelecionadoIndex = index;
         });
-        // Aqui você pode adicionar uma lógica para quando um dia for clicado
-        print('Dia selecionado: ${DateFormat('dd/MM/yyyy').format(dia)}');
       },
       child: Container(
         width: _itemWidth,
