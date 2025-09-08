@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'services/api_service.dart';
-import 'calendario_horizontal.dart'; 
+import 'calendario_horizontal.dart';
 
 class DashboardPage extends StatefulWidget {
   final Usuario usuario; // A tela recebe o usuário logado
@@ -13,11 +13,13 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   late Future<List<ToDoTask>> futureToDoTasks;
+  late Future<List<ToDoTask>> doneToDoTasks;
 
   @override
   void initState() {
     super.initState();
     futureToDoTasks = fetchToDoTasks();
+    doneToDoTasks = fetchDoneTasks();
   }
 
   @override
@@ -37,22 +39,142 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: 24),
               const CalendarioHorizontal(),
               const SizedBox(height: 24),
-
               Expanded(
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildTaskSection(
-                          'To Do',
-                          futureToDoTasks,
-                          Colors.blue,
-                          Icons.circle_outlined,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 16.0, bottom: 8.0),
+                        child: Text(
+                          'Tarefas Pendentes',
+                          style: TextStyle(
+                            color: Colors.blue,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ],
-                    ),
+                      ),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16.0,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildTaskSection(
+                                  '',
+                                  futureToDoTasks,
+                                  Colors.blue,
+                                  Icons.check_circle,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              /* Expanded(
+  child: Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+    // 1. Column para separar o título fixo da lista rolável.
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ================== TÍTULO FIXO ==================
+        const Padding(
+          padding: EdgeInsets.only(top: 16.0, bottom: 8.0),
+          child: Text(
+            'Tarefas Concluidas',
+            style: TextStyle(
+              color: Colors.blue,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+
+        // ================== LISTA ROLÁVEL ==================
+        // 2. Expanded faz a lista ocupar todo o espaço restante.
+        Expanded(
+          // 3. ListView.builder é a forma mais eficiente de criar listas.
+          child: ListView.builder(
+            itemCount: doneToDoTasks.length,
+            itemBuilder: (context, index) {
+              // Pega a tarefa específica para esta linha.
+              final task = doneToDoTasks[index];
+
+              // 4. ListTile é perfeito para criar cada item da lista.
+              return ListTile(
+                // Supondo que seu objeto 'task' tenha uma propriedade 'title'.
+                title: Text(task.title),
+
+                // 5. 'trailing' é o lugar ideal para o botão de ação.
+                trailing: IconButton(
+                  icon: const Icon(
+                    Icons.check_circle,
+                    color: Colors.green, // Cor do ícone
+                  ),
+                  onPressed: () {
+                    // Ação a ser executada ao clicar no botão.
+                    // Você tem acesso à 'task' específica desta linha.
+                    print('Botão da tarefa "${task.title}" foi clicado!');
+                    // Ex: marcarTarefaComoPendente(task.id);
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  ),
+),
+*/
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 16.0, bottom: 8.0),
+                        child: Text(
+                          'Tarefas Concluidas',
+                          style: TextStyle(
+                            color: Colors.blue,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16.0,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildTaskSection(
+                                  '',
+                                  doneToDoTasks, // Supondo que esta variável exista
+                                  Colors.blue,
+                                  Icons.check_circle,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -69,7 +191,10 @@ class _DashboardPageState extends State<DashboardPage> {
       children: [
         const Text(
           'Momentum',
-          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold), // Tamanho ajustado
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+          ), // Tamanho ajustado
         ),
         const CircleAvatar(
           backgroundColor: Colors.black,
@@ -97,7 +222,9 @@ class _DashboardPageState extends State<DashboardPage> {
           future: futureTasks,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator()); // Centralizado
+              return const Center(
+                child: CircularProgressIndicator(),
+              ); // Centralizado
             } else if (snapshot.hasError) {
               return Text('Erro: ${snapshot.error}');
             } else if (snapshot.hasData && snapshot.data!.isNotEmpty) {

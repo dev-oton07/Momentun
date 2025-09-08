@@ -3,11 +3,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
-// ATENÇÃO: Verifique o endereço da sua API!
-// - Emulador Android: http://10.0.2.2:3000
-// - Emulador iOS: http://localhost:3000
-// - Aparelho físico: IP da sua máquina (ex: http://192.168.1.10:3000)
-const String _apiUrl = 'http://177.220.18.11:3000'; // Adicionei a porta 3000
+const String _apiUrl = 'http://177.220.18.12:3000';
 
 /// --------------------- Modelos de Dados --------------------- ///
 
@@ -57,10 +53,11 @@ class ToDoTask {
     return ToDoTask(
       idTarefa: json['ID_Tarefa'] as int,
       idUsuario: json['ID_Usuario'] as int,
-      idTipo: json['ID_Tipo']?.toString(), 
+      idTipo: json['ID_Tipo']?.toString(),
       titulo: json['Titulo'] as String,
       descricao: json['Descricao']?.toString(),
-      dificuldade: json['Dificuldade']?.toString(), // Corrigido para "Dificuldade"
+      dificuldade: json['Dificuldade']
+          ?.toString(), // Corrigido para "Dificuldade"
     );
   }
 }
@@ -95,7 +92,25 @@ Future<List<ToDoTask>> fetchToDoTasks() async {
       final List<dynamic> jsonList = json.decode(response.body);
       return jsonList.map((json) => ToDoTask.fromJson(json)).toList();
     } else {
-      throw Exception('Falha ao carregar as tarefas ToDo: ${response.statusCode}');
+      throw Exception(
+        'Falha ao carregar as tarefas ToDo: ${response.statusCode}',
+      );
+    }
+  } catch (e) {
+    throw Exception('Erro de conexão: $e');
+  }
+}
+
+Future<List<ToDoTask>> fetchDoneTasks() async {
+  try {
+    final response = await http.get(Uri.parse('$_apiUrl/done'));
+    if (response.statusCode == 200) {
+      final List<dynamic> jsonList = json.decode(response.body);
+      return jsonList.map((json) => ToDoTask.fromJson(json)).toList();
+    } else {
+      throw Exception(
+        'Falha ao carregar as tarefas ToDo: ${response.statusCode}',
+      );
     }
   } catch (e) {
     throw Exception('Erro de conexão: $e');

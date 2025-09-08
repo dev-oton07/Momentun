@@ -13,6 +13,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      debugShowCheckedModeBanner: false,
       title: 'Momentum App',
       theme: ThemeData(
         // Tema visual do app para seguir o design da imagem
@@ -29,7 +30,8 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const LoginPage(), // Define a tela de login como a tela inicial do aplicativo
+      home:
+          const LoginPage(), // Define a tela de login como a tela inicial do aplicativo
     );
   }
 }
