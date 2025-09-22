@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'dashboard_page.dart';
 import 'services/api_service.dart';
+import 'global.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -12,10 +13,14 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final TextEditingController _emailController = TextEditingController(text: 'cc24587@g.unicamp.br');
-  final TextEditingController _senhaController = TextEditingController(text: 'euseisuasenha');
+  final TextEditingController _emailController = TextEditingController(
+    text: 'cc24587@g.unicamp.br',
+  );
+  final TextEditingController _senhaController = TextEditingController(
+    text: 'euseisuasenha',
+  );
   bool _isLoading = false;
-  
+
   /*final TextEditingController _emailController = TextEditingController();
   final TextEditingController _senhaController = TextEditingController();
   bool _isLoading = false;*/
@@ -40,7 +45,9 @@ class _LoginPageState extends State<LoginPage> {
     if (usuario != null) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => DashboardPage(usuario: usuario)),
+        MaterialPageRoute(
+          builder: (context) => DashboardPage(usuario: usuario),
+        ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -60,7 +67,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Global.branco,
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24.0),
         child: Column(
@@ -81,7 +88,7 @@ class _LoginPageState extends State<LoginPage> {
       ),
     );
   }
-  
+
   // Implementação do widget de logo e slogan
   Widget _buildLogo() {
     return Column(
@@ -92,7 +99,7 @@ class _LoginPageState extends State<LoginPage> {
           style: TextStyle(
             fontSize: 64,
             fontWeight: FontWeight.bold,
-            color: Color.fromRGBO(69, 65, 119, 100),
+            color: Global.roxoEscuro ,
             letterSpacing: 2.0,
           ),
         ),
@@ -102,7 +109,7 @@ class _LoginPageState extends State<LoginPage> {
           style: TextStyle(
             fontSize: 18,
             fontStyle: FontStyle.italic,
-            color: Color.fromRGBO(123, 115, 235, 100),
+            color: Global.roxoClaro,
           ),
           textAlign: TextAlign.center,
         ),
@@ -111,70 +118,68 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Widget _buildEmailField() {
-  // Define a cor da borda que será usada em ambos os estados
-  const bordaPadrao = OutlineInputBorder(
-    borderRadius: BorderRadius.all(Radius.circular(12)),
-    borderSide: BorderSide(
-      color: Color.fromRGBO(69, 65, 119, 1.0),
-      width: 2,
-    ),
-  );
+    // Define a cor da borda que será usada em ambos os estados
+    const bordaPadrao = OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(12)),
+      borderSide: BorderSide(color: Global.roxoEscuro, width: 2),
+    );
 
-  return TextField(
-    controller: _emailController,
-    decoration: InputDecoration(
-      labelText: 'Email',
-      hintText: 'Digite seu email',
-      prefixIcon: const Icon(Icons.email,color: Color.fromRGBO(69, 65, 119, 1.0),),
-      filled: true,
-      fillColor: const Color(0xFFF0F0F0),
-      // Borda quando o campo está habilitado (sem foco)
-      enabledBorder: bordaPadrao,
-      // Borda quando o campo está com foco
-      focusedBorder: bordaPadrao,
-    ),
-  );
-}
+    return TextField(
+      controller: _emailController,
+      decoration: InputDecoration(
+        labelText: 'Email',
+        hintText: 'Digite seu email',
+        prefixIcon: const Icon(
+          Icons.email,
+          color: Global.roxoEscuro,
+        ),
+        filled: true,
+        fillColor: Global.branco,
+        // Borda quando o campo está habilitado (sem foco)
+        enabledBorder: bordaPadrao,
+        // Borda quando o campo está com foco
+        focusedBorder: bordaPadrao,
+      ),
+    );
+  }
 
   Widget _buildPasswordField() {
     const bordaPadrao = OutlineInputBorder(
-    borderRadius: BorderRadius.all(Radius.circular(12)),
-    borderSide: BorderSide(
-      color: Color.fromRGBO(69, 65, 119, 1.0),
-      width: 2,
-    ),
-  );
+      borderRadius: BorderRadius.all(Radius.circular(12)),
+      borderSide: BorderSide(color: Global.roxoEscuro, width: 2),
+    );
     return TextField(
       controller: _senhaController,
       decoration: InputDecoration(
-      labelText: 'Senha',
-      hintText: 'Digite sua senha',
-      prefixIcon: const Icon(Icons.lock, color: Color.fromRGBO(69, 65, 119, 1.0),),
-      filled: true,
-      fillColor: const Color(0xFFF0F0F0),
-      // Borda quando o campo está habilitado (sem foco)
-      enabledBorder: bordaPadrao,
-      // Borda quando o campo está com foco
-      focusedBorder: bordaPadrao,
-    ),
-  );
+        labelText: 'Senha',
+        hintText: 'Digite sua senha',
+        prefixIcon: const Icon(
+          Icons.lock,
+          color: Global.roxoEscuro,
+        ),
+        filled: true,
+        fillColor: Global.branco,
+        // Borda quando o campo está habilitado (sem foco)
+        enabledBorder: bordaPadrao,
+        // Borda quando o campo está com foco
+        focusedBorder: bordaPadrao,
+      ),
+    );
   }
 
   Widget _buildLoginButton(BuildContext context) {
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
-        backgroundColor: Color.fromRGBO(69, 65, 119, 1.0),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        backgroundColor: Global.roxoEscuro,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         minimumSize: const Size(double.infinity, 50),
       ),
       onPressed: _isLoading ? null : _handleLogin,
       child: _isLoading
-          ? const CircularProgressIndicator(color: Colors.white)
+          ? const CircularProgressIndicator(color: Global.branco)
           : const Text(
               'Entrar',
-              style: TextStyle(fontSize: 18, color: Colors.white),
+              style: TextStyle(fontSize: 18, color: Global.branco),
             ),
     );
   }
@@ -186,7 +191,7 @@ class _LoginPageState extends State<LoginPage> {
       },
       child: const Text(
         'Ainda não tem uma conta? Cadastre-se.',
-        style: TextStyle(color: Color.fromRGBO(123, 115, 235, 1.0)),
+        style: TextStyle(color: Global.roxoClaro),
       ),
     );
   }

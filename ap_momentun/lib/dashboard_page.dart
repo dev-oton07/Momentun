@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'services/api_service.dart';
 import 'calendario_horizontal.dart';
+import 'global.dart';
 
 class DashboardPage extends StatefulWidget {
   final Usuario usuario; // A tela recebe o usuário logado

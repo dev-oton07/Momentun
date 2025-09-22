@@ -1,7 +1,7 @@
 // lib/main.dart
-
 import 'package:flutter/material.dart';
-import 'login_page.dart'; // Importa a sua tela de login
+import 'login_page.dart'; 
+import 'global.dart';
 
 void main() {
   runApp(const MyApp());
