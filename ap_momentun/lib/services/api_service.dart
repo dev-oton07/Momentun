@@ -3,7 +3,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
-const String _apiUrl = 'http://177.220.18.12:3000';
+const String _apiUrl = 'http://177.220.18.11:3000';
 
 /// --------------------- Modelos de Dados --------------------- ///
 
@@ -64,11 +64,41 @@ class ToDoTask {
 
 /// --------------------- Funções da API --------------------- ///
 
-/// Função para logar um usuário usando a rota GET da API.
+Future<bool> cadastrarUsuario(String nome, String email, String senha) async {
+  final url = Uri.parse('$_apiUrl/usuario/registro');
+
+  final response = await http.post(
+    url,
+    headers: {"Content-Type": "application/json"},
+    body: jsonEncode({
+      "nome": nome,
+      "email": email,
+      "senha": senha,
+      "foto": "",
+      "public_id": "app_flutter",
+    }),
+  );
+
+  if (response.statusCode == 200) {
+    print("Cadastro OK: ${response.body}");
+    return true;
+  } else {
+    print("Erro no cadastro: ${response.body}");
+    return false;
+  }
+}
+//aplicacao.get("/usuario/login", obj_UsuarioController.buscaUsuarioPorId());
+
 Future<Usuario?> loginUsuario(String email, String senha) async {
   try {
-    final url = Uri.parse('$_apiUrl/login?Email=$email&Senha=$senha');
-    final response = await http.get(url);
+    final url = Uri.parse('$_apiUrl/usuario/login');
+    final response = await http.post(
+      url,
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({
+      "email": email,
+      "senha": senha}),
+    );
     if (response.statusCode == 200) {
       final Map<String, dynamic> jsonResponse = json.decode(response.body);
       return Usuario.fromJson(jsonResponse);
