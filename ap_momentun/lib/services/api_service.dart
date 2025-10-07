@@ -78,7 +78,6 @@ Future<bool> cadastrarUsuario(String nome, String email, String senha) async {
       "public_id": "app_flutter",
     }),
   );
-
   if (response.statusCode == 200) {
     print("Cadastro OK: ${response.body}");
     return true;
@@ -87,17 +86,17 @@ Future<bool> cadastrarUsuario(String nome, String email, String senha) async {
     return false;
   }
 }
-//aplicacao.get("/usuario/login", obj_UsuarioController.buscaUsuarioPorId());
 
 Future<Usuario?> loginUsuario(String email, String senha) async {
-  try {
+
     final url = Uri.parse('$_apiUrl/usuario/login');
     final response = await http.post(
       url,
       headers: {"Content-Type": "application/json"},
       body: jsonEncode({
       "email": email,
-      "senha": senha}),
+      "senha": senha,
+      }),
     );
     if (response.statusCode == 200) {
       final Map<String, dynamic> jsonResponse = json.decode(response.body);
@@ -109,10 +108,6 @@ Future<Usuario?> loginUsuario(String email, String senha) async {
       print('Erro ao tentar logar: ${response.statusCode}');
       return null;
     }
-  } catch (e) {
-    print('Erro de conexão: $e');
-    return null;
-  }
 }
 
 Future<List<ToDoTask>> fetchToDoTasks() async {

@@ -1,5 +1,6 @@
 // lib/login_page.dart
 
+import 'package:ap_momentun/cadastro_page.dart';
 import 'package:flutter/material.dart';
 import 'dashboard_page.dart';
 import 'services/api_service.dart';
@@ -14,10 +15,10 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final TextEditingController _emailController = TextEditingController(
-    text: 'cc24587@g.unicamp.br',
+    text: 'cc24124@g.unicamp.br',
   );
   final TextEditingController _senhaController = TextEditingController(
-    text: 'euseisuasenha',
+    text: 'davi123',
   );
   bool _isLoading = false;
 
@@ -37,8 +38,8 @@ class _LoginPageState extends State<LoginPage> {
       _isLoading = true;
     });
 
-    final email = _emailController.text;
-    final senha = _senhaController.text;
+    final email = _emailController.text.trim();
+    final senha = _senhaController.text.trim();
 
     final usuario = await loginUsuario(email, senha);
 
@@ -187,7 +188,12 @@ class _LoginPageState extends State<LoginPage> {
   Widget _buildSignUpLink() {
     return TextButton(
       onPressed: () {
-        // Implementar a navegação para a tela de cadastro
+       Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => CadastroPage(),
+        ),
+      );
       },
       child: const Text(
         'Ainda não tem uma conta? Cadastre-se.',

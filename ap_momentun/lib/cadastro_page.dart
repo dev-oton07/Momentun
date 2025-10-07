@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'services/api_service.dart';
+import 'login_page.dart';
 import 'global.dart';
 
 class CadastroPage extends StatefulWidget {
@@ -137,7 +138,12 @@ class _CadastroPageState extends State<CadastroPage> {
                   ),
                   const SizedBox(height: 24),
                   TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => LoginPage(),
+                    ),
+                  ),
                     child: const Text("Já tenho uma conta", style: TextStyle(color: Global.roxoClaro)),
                   ),
                 ],
