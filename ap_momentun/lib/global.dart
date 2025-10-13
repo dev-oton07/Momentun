@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'services/api_service.dart';
 
 class Global {
   static const Color roxoEscuro = Color.fromRGBO(69, 65, 119, 100);

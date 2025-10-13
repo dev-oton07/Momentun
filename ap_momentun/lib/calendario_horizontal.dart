@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'global.dart';
 
 class CalendarioHorizontal extends StatefulWidget {
   const CalendarioHorizontal({super.key});

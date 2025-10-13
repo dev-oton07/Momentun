@@ -1,5 +1,3 @@
-// lib/services/api_service.dart
-
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
@@ -20,15 +18,6 @@ class Usuario {
     required this.email,
     required this.senha,
   });
-
-  factory Usuario.fromJson(Map<String, dynamic> json) {
-    return Usuario(
-      idUsuario: json['ID_Usuario'] as int,
-      nome: json['Nome'] as String,
-      email: json['Email'] as String,
-      senha: json['Senha'] as String,
-    );
-  }
 }
 
 /// Modelo para a tabela 'ToDo'
@@ -88,26 +77,62 @@ Future<bool> cadastrarUsuario(String nome, String email, String senha) async {
 }
 
 Future<Usuario?> loginUsuario(String email, String senha) async {
-
-    final url = Uri.parse('$_apiUrl/usuario/login');
-    final response = await http.post(
-      url,
-      headers: {"Content-Type": "application/json"},
-      body: jsonEncode({
-      "email": email,
-      "senha": senha,
-      }),
-    );
-    if (response.statusCode == 200) {
-      final Map<String, dynamic> jsonResponse = json.decode(response.body);
-      return Usuario.fromJson(jsonResponse);
-    } else if (response.statusCode == 401) {
-      print('Erro de login: Credenciais inválidas.');
-      return null;
-    } else {
-      print('Erro ao tentar logar: ${response.statusCode}');
+  final url = Uri.parse('$_apiUrl/usuario/login');
+  final response = await http.post(
+    url,
+    headers: {"Content-Type": "application/json"},
+    body: jsonEncode({"email": email, "senha": senha}),
+  );
+  if (response.statusCode == 200) {
+    print("Login OK: ${response.body}");
+    Map<int, dynamic>? id = await getId(email);
+    if (id == null) {
       return null;
     }
+    return getUsuario(id);
+  } else if (response.statusCode == 400) {
+    print('Erro de login: Credenciais inválidas.');
+    return null;
+  } else {
+    print('Erro ao tentar logar: ${response.statusCode}');
+    return null;
+  }
+}
+
+Future<Map<int, dynamic>?> getId(String email) async {
+  final url = Uri.parse('$_apiUrl/usuarioEmail/{$email}');
+  final response = await http.get(
+    url,
+    headers: {"Content-Type": "application/json"},
+  );
+  if (response.statusCode == 200) {
+    final Map<int, dynamic> jsonResponse = json.decode(response.body);
+    return jsonResponse;
+  } else if (response.statusCode == 400) {
+    print('Erro de login: Email invalido.');
+    return null;
+  } else {
+    print('Erro ao tentar logar: ${response.statusCode}');
+    return null;
+  }
+}
+
+Future<Usuario?> getUsuario(Map<int, dynamic>? id) async {
+  final url = Uri.parse('$_apiUrl/usuario/{$id}');
+  final response = await http.get(
+    url,
+    headers: {"Content-Type": "application/json"},
+  );
+  if (response.statusCode == 200) {
+    final Usuario jsonResponse = json.decode(response.body);
+    return jsonResponse;
+  } else if (response.statusCode == 400) {
+    print('Erro de login: Id invalido.');
+    return null;
+  } else {
+    print('Erro ao tentar logar: ${response.statusCode}');
+    return null;
+  }
 }
 
 Future<List<ToDoTask>> fetchToDoTasks() async {
