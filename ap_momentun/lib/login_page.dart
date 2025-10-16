@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'dashboard_page.dart';
 import 'services/api_service.dart';
 import 'global.dart';
+import './objects/obj_usuario.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -14,12 +15,8 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final TextEditingController _emailController = TextEditingController(
-    text: 'cc24124@g.unicamp.br',
-  );
-  final TextEditingController _senhaController = TextEditingController(
-    text: 'davi123',
-  );
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _senhaController = TextEditingController();
   bool _isLoading = false;
 
   /*final TextEditingController _emailController = TextEditingController();
@@ -41,9 +38,18 @@ class _LoginPageState extends State<LoginPage> {
     final email = _emailController.text.trim();
     final senha = _senhaController.text.trim();
 
-    final usuario = await loginUsuario(email, senha);
+    final logou = await loginUsuario(email, senha);
 
-    if (usuario != null) {
+    if (logou) {
+      final data = await get("usuarioEmail/$email");
+      final id = data['recordset'][0]['ID_Usuario'];
+
+      final usuarioData = await get("usuario/$id");
+
+      final usuarioJson = usuarioData['recordset'][0];
+
+      final usuario = Usuario.fromJson(usuarioJson);
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -100,7 +106,7 @@ class _LoginPageState extends State<LoginPage> {
           style: TextStyle(
             fontSize: 64,
             fontWeight: FontWeight.bold,
-            color: Global.roxoEscuro ,
+            color: Global.roxoEscuro,
             letterSpacing: 2.0,
           ),
         ),
@@ -130,10 +136,7 @@ class _LoginPageState extends State<LoginPage> {
       decoration: InputDecoration(
         labelText: 'Email',
         hintText: 'Digite seu email',
-        prefixIcon: const Icon(
-          Icons.email,
-          color: Global.roxoEscuro,
-        ),
+        prefixIcon: const Icon(Icons.email, color: Global.roxoEscuro),
         filled: true,
         fillColor: Global.branco,
         // Borda quando o campo está habilitado (sem foco)
@@ -154,10 +157,7 @@ class _LoginPageState extends State<LoginPage> {
       decoration: InputDecoration(
         labelText: 'Senha',
         hintText: 'Digite sua senha',
-        prefixIcon: const Icon(
-          Icons.lock,
-          color: Global.roxoEscuro,
-        ),
+        prefixIcon: const Icon(Icons.lock, color: Global.roxoEscuro),
         filled: true,
         fillColor: Global.branco,
         // Borda quando o campo está habilitado (sem foco)
@@ -188,12 +188,10 @@ class _LoginPageState extends State<LoginPage> {
   Widget _buildSignUpLink() {
     return TextButton(
       onPressed: () {
-       Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => CadastroPage(),
-        ),
-      );
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => CadastroPage()),
+        );
       },
       child: const Text(
         'Ainda não tem uma conta? Cadastre-se.',

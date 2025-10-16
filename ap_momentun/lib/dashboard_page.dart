@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'services/api_service.dart';
 import 'calendario_horizontal.dart';
+import './objects/obj_todo.dart';
+import './objects/obj_usuario.dart';
 
 class DashboardPage extends StatefulWidget {
   final Usuario usuario; // A tela recebe o usuário logado
@@ -12,8 +14,8 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  late Future<List<ToDoTask>> futureToDoTasks;
-  late Future<List<ToDoTask>> doneToDoTasks;
+  late Future<List<ToDo>> futureToDoTasks;
+  late Future<List<ToDo>> doneToDoTasks;
 
   @override
   void initState() {
@@ -206,7 +208,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _buildTaskSection(
     String title,
-    Future<List<ToDoTask>> futureTasks,
+    Future<List<ToDo>> futureTasks,
     Color taskColor,
     IconData taskIcon,
   ) {
@@ -218,7 +220,7 @@ class _DashboardPageState extends State<DashboardPage> {
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 10),
-        FutureBuilder<List<ToDoTask>>(
+        FutureBuilder<List<ToDo>>(
           future: futureTasks,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
@@ -242,7 +244,7 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _buildTaskCard(ToDoTask task, Color color, IconData icon) {
+  Widget _buildTaskCard(ToDo task, Color color, IconData icon) {
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 0,
@@ -253,7 +255,7 @@ class _DashboardPageState extends State<DashboardPage> {
           child: Icon(icon, color: color),
         ),
         title: Text(task.titulo),
-        subtitle: Text('Dificuldade: ${task.dificuldade ?? 'Não informada'}'),
+        subtitle: Text('Dificuldade: ${task.prioridade ?? 'Não informada'}'),
       ),
     );
   }

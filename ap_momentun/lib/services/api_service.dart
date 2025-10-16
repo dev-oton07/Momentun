@@ -1,58 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../objects/obj_todo.dart';
+import '../objects/obj_usuario.dart';
 
 const String _apiUrl = 'http://177.220.18.11:3000';
 
-/// --------------------- Modelos de Dados --------------------- ///
-
-/// Modelo para a tabela 'Usuario'
-class Usuario {
-  final int idUsuario;
-  final String nome;
-  final String email;
-  final String senha;
-
-  Usuario({
-    required this.idUsuario,
-    required this.nome,
-    required this.email,
-    required this.senha,
-  });
-}
-
-/// Modelo para a tabela 'ToDo'
-class ToDoTask {
-  final int idTarefa;
-  final int idUsuario;
-  final String? idTipo;
-  final String titulo;
-  final String? descricao;
-  final String? dificuldade;
-
-  ToDoTask({
-    required this.idTarefa,
-    required this.idUsuario,
-    this.idTipo,
-    required this.titulo,
-    this.descricao,
-    this.dificuldade,
-  });
-
-  factory ToDoTask.fromJson(Map<String, dynamic> json) {
-    return ToDoTask(
-      idTarefa: json['ID_Tarefa'] as int,
-      idUsuario: json['ID_Usuario'] as int,
-      idTipo: json['ID_Tipo']?.toString(),
-      titulo: json['Titulo'] as String,
-      descricao: json['Descricao']?.toString(),
-      dificuldade: json['Dificuldade']
-          ?.toString(), // Corrigido para "Dificuldade"
-    );
-  }
-}
-
 /// --------------------- Funções da API --------------------- ///
-
 Future<bool> cadastrarUsuario(String nome, String email, String senha) async {
   final url = Uri.parse('$_apiUrl/usuario/registro');
 
@@ -76,7 +29,7 @@ Future<bool> cadastrarUsuario(String nome, String email, String senha) async {
   }
 }
 
-Future<Usuario?> loginUsuario(String email, String senha) async {
+Future<bool> loginUsuario(String email, String senha) async {
   final url = Uri.parse('$_apiUrl/usuario/login');
   final response = await http.post(
     url,
@@ -85,62 +38,22 @@ Future<Usuario?> loginUsuario(String email, String senha) async {
   );
   if (response.statusCode == 200) {
     print("Login OK: ${response.body}");
-    Map<int, dynamic>? id = await getId(email);
-    if (id == null) {
-      return null;
-    }
-    return getUsuario(id);
+    return true;
   } else if (response.statusCode == 400) {
     print('Erro de login: Credenciais inválidas.');
-    return null;
+    return false;
   } else {
     print('Erro ao tentar logar: ${response.statusCode}');
-    return null;
+    return false;
   }
 }
 
-Future<Map<int, dynamic>?> getId(String email) async {
-  final url = Uri.parse('$_apiUrl/usuarioEmail/{$email}');
-  final response = await http.get(
-    url,
-    headers: {"Content-Type": "application/json"},
-  );
-  if (response.statusCode == 200) {
-    final Map<int, dynamic> jsonResponse = json.decode(response.body);
-    return jsonResponse;
-  } else if (response.statusCode == 400) {
-    print('Erro de login: Email invalido.');
-    return null;
-  } else {
-    print('Erro ao tentar logar: ${response.statusCode}');
-    return null;
-  }
-}
-
-Future<Usuario?> getUsuario(Map<int, dynamic>? id) async {
-  final url = Uri.parse('$_apiUrl/usuario/{$id}');
-  final response = await http.get(
-    url,
-    headers: {"Content-Type": "application/json"},
-  );
-  if (response.statusCode == 200) {
-    final Usuario jsonResponse = json.decode(response.body);
-    return jsonResponse;
-  } else if (response.statusCode == 400) {
-    print('Erro de login: Id invalido.');
-    return null;
-  } else {
-    print('Erro ao tentar logar: ${response.statusCode}');
-    return null;
-  }
-}
-
-Future<List<ToDoTask>> fetchToDoTasks() async {
+Future<List<ToDo>> fetchToDoTasks() async {
   try {
     final response = await http.get(Uri.parse('$_apiUrl/todo'));
     if (response.statusCode == 200) {
       final List<dynamic> jsonList = json.decode(response.body);
-      return jsonList.map((json) => ToDoTask.fromJson(json)).toList();
+      return jsonList.map((json) => ToDo.fromJson(json)).toList();
     } else {
       throw Exception(
         'Falha ao carregar as tarefas ToDo: ${response.statusCode}',
@@ -151,12 +64,12 @@ Future<List<ToDoTask>> fetchToDoTasks() async {
   }
 }
 
-Future<List<ToDoTask>> fetchDoneTasks() async {
+Future<List<ToDo>> fetchDoneTasks() async {
   try {
     final response = await http.get(Uri.parse('$_apiUrl/done'));
     if (response.statusCode == 200) {
       final List<dynamic> jsonList = json.decode(response.body);
-      return jsonList.map((json) => ToDoTask.fromJson(json)).toList();
+      return jsonList.map((json) => ToDo.fromJson(json)).toList();
     } else {
       throw Exception(
         'Falha ao carregar as tarefas ToDo: ${response.statusCode}',
@@ -164,5 +77,89 @@ Future<List<ToDoTask>> fetchDoneTasks() async {
     }
   } catch (e) {
     throw Exception('Erro de conexão: $e');
+  }
+}
+
+//FUNÇÕES GENÉRICAS
+Future<Map<String, dynamic>> get(String endpoint) async {
+  final url = Uri.parse('$_apiUrl/$endpoint');
+
+  print('ApiService: Tentando GET em: $url');
+
+  try {
+    final response = await http.get(url);
+
+    print('ApiService: Status Code recebido: ${response.statusCode}');
+
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } else {
+      print(
+        'ApiService ERRO: Falha na requisição. Status: ${response.statusCode}',
+      ); // LOG 3: Erro HTTP
+      throw Exception(
+        'Falha ao carregar dados. Status: ${response.statusCode}',
+      );
+    }
+  } catch (e) {
+    print('ApiService ERRO CRÍTICO: Ocorreu um erro de conexão: $e');
+    throw Exception('Erro de conexão com o servidor: $e');
+  }
+}
+
+Future<Map<String, dynamic>> post(
+  String endpoint,
+  Map<String, dynamic> data,
+) async {
+  final url = Uri.parse('$_apiUrl/$endpoint');
+
+  try {
+    final response = await http.post(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(data),
+    );
+
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } else {
+      throw Exception('Falha ao enviar dados. Status: ${response.statusCode}');
+    }
+  } catch (e) {
+    throw Exception('Erro de conexão ao enviar dados: $e');
+  }
+}
+
+Future<Map<String, dynamic>> patch(
+  String endpoint, {
+  required Map<String, dynamic> body,
+}) async {
+  final url = Uri.parse('$_apiUrl/$endpoint');
+
+  print('ApiService: Tentando PATCH em: $url');
+  print('ApiService: Body enviado: $body');
+
+  try {
+    final response = await http.patch(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(body),
+    );
+
+    print('ApiService: Status Code recebido: ${response.statusCode}');
+
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } else {
+      print(
+        'ApiService ERRO: Falha no PATCH. Status: ${response.statusCode}, Body: ${response.body}',
+      );
+      throw Exception(
+        'Falha ao atualizar dados. Status: ${response.statusCode}',
+      );
+    }
+  } catch (e) {
+    print('ApiService ERRO CRÍTICO no PATCH: $e');
+    throw Exception('Erro de conexão no PATCH: $e');
   }
 }
