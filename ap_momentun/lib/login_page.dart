@@ -6,6 +6,7 @@ import 'dashboard_page.dart';
 import 'services/api_service.dart';
 import 'global.dart';
 import './objects/obj_usuario.dart';
+import './services/usuario_service.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -18,6 +19,7 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _senhaController = TextEditingController();
   bool _isLoading = false;
+  final UsuarioService _usuarioService = UsuarioService();
 
   /*final TextEditingController _emailController = TextEditingController();
   final TextEditingController _senhaController = TextEditingController();
@@ -44,11 +46,10 @@ class _LoginPageState extends State<LoginPage> {
       final data = await get("usuarioEmail/$email");
       final id = data['recordset'][0]['ID_Usuario'];
 
-      final usuarioData = await get("usuario/$id");
-
-      final usuarioJson = usuarioData['recordset'][0];
-
-      final usuario = Usuario.fromJson(usuarioJson);
+      final usuario = await _usuarioService.buscarUsuario(id);
+      if (usuario == null) {
+        throw Exception("Usuário não encontrado");
+      }
 
       Navigator.pushReplacement(
         context,

@@ -50,7 +50,7 @@ Future<bool> loginUsuario(String email, String senha) async {
 
 Future<List<ToDo>> fetchToDoTasks() async {
   try {
-    final response = await http.get(Uri.parse('$_apiUrl/todo'));
+    final response = await http.get(Uri.parse('$_apiUrl/todo/3'));
     if (response.statusCode == 200) {
       final List<dynamic> jsonList = json.decode(response.body);
       return jsonList.map((json) => ToDo.fromJson(json)).toList();
@@ -66,7 +66,7 @@ Future<List<ToDo>> fetchToDoTasks() async {
 
 Future<List<ToDo>> fetchDoneTasks() async {
   try {
-    final response = await http.get(Uri.parse('$_apiUrl/done'));
+    final response = await http.get(Uri.parse('$_apiUrl/done/3'));
     if (response.statusCode == 200) {
       final List<dynamic> jsonList = json.decode(response.body);
       return jsonList.map((json) => ToDo.fromJson(json)).toList();
@@ -96,7 +96,7 @@ Future<Map<String, dynamic>> get(String endpoint) async {
     } else {
       print(
         'ApiService ERRO: Falha na requisição. Status: ${response.statusCode}',
-      ); // LOG 3: Erro HTTP
+      );
       throw Exception(
         'Falha ao carregar dados. Status: ${response.statusCode}',
       );

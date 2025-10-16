@@ -3,6 +3,8 @@ import 'services/api_service.dart';
 import 'calendario_horizontal.dart';
 import './objects/obj_todo.dart';
 import './objects/obj_usuario.dart';
+import 'alterar_perfil.dart';
+import './services/usuario_service.dart';
 
 class DashboardPage extends StatefulWidget {
   final Usuario usuario; // A tela recebe o usuário logado
@@ -22,6 +24,24 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     futureToDoTasks = fetchToDoTasks();
     doneToDoTasks = fetchDoneTasks();
+  }
+
+  Future<List<ToDo>> fetchToDoTasks() async {
+    final endpoint = 'todo/${widget.usuario.idUsuario}';
+    final response = await get(endpoint);
+
+    final List<dynamic> data = response['recordset'] ?? [];
+
+    return data.map((json) => ToDo.fromJson(json)).toList();
+  }
+
+  Future<List<ToDo>> fetchDoneTasks() async {
+    final endpoint = 'done/${widget.usuario.idUsuario}';
+    final response = await get(endpoint);
+
+    final List<dynamic> data = response['recordset'] ?? [];
+
+    return data.map((json) => ToDo.fromJson(json)).toList();
   }
 
   @override
@@ -188,19 +208,51 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildHeader(Usuario usuario) {
+    final fotoUrl = usuario.foto.isEmpty
+        ? UsuarioService.DEFAULT_IMAGE_URL
+        : usuario.foto;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         const Text(
           'Momentum',
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-          ), // Tamanho ajustado
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
         ),
-        const CircleAvatar(
-          backgroundColor: Colors.black,
-          child: Icon(Icons.person, color: Colors.white),
+        InkWell(
+          onTap: () {
+            showDialog(
+              context: context,
+              barrierDismissible: true,
+              builder: (context) => Dialog(
+                backgroundColor: Colors.transparent,
+                insetPadding: const EdgeInsets.all(20),
+                child: Container(
+                  width: 310,
+                  constraints: const BoxConstraints(maxHeight: 300),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        blurRadius: 12,
+                        color: Colors.black.withOpacity(0.3),
+                      ),
+                    ],
+                  ),
+                  padding: const EdgeInsets.all(16),
+                  child: AlterarPerfil(usuario: usuario),
+                ),
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(50),
+          child: CircleAvatar(
+            radius: 22,
+            backgroundImage: NetworkImage(fotoUrl),
+            onBackgroundImageError: (_, __) =>
+                const Icon(Icons.person, color: Colors.white),
+          ),
         ),
       ],
     );
