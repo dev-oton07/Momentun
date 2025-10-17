@@ -40,7 +40,7 @@ class _LoginPageState extends State<LoginPage> {
     final email = _emailController.text.trim();
     final senha = _senhaController.text.trim();
 
-    final logou = await loginUsuario(email, senha);
+    final logou = await _usuarioService.loginUsuario(email, senha);
 
     if (logou) {
       final data = await get("usuarioEmail/$email");

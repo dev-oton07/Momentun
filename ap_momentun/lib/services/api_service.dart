@@ -29,25 +29,6 @@ Future<bool> cadastrarUsuario(String nome, String email, String senha) async {
   }
 }
 
-Future<bool> loginUsuario(String email, String senha) async {
-  final url = Uri.parse('$_apiUrl/usuario/login');
-  final response = await http.post(
-    url,
-    headers: {"Content-Type": "application/json"},
-    body: jsonEncode({"email": email, "senha": senha}),
-  );
-  if (response.statusCode == 200) {
-    print("Login OK: ${response.body}");
-    return true;
-  } else if (response.statusCode == 400) {
-    print('Erro de login: Credenciais inválidas.');
-    return false;
-  } else {
-    print('Erro ao tentar logar: ${response.statusCode}');
-    return false;
-  }
-}
-
 Future<List<ToDo>> fetchToDoTasks() async {
   try {
     final response = await http.get(Uri.parse('$_apiUrl/todo/3'));
@@ -121,7 +102,12 @@ Future<Map<String, dynamic>> post(
     );
 
     if (response.statusCode == 200) {
-      return jsonDecode(response.body) as Map<String, dynamic>;
+      try {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      } catch (_) {
+        print(response.body);
+        return {'message': response.body};
+      }
     } else {
       throw Exception('Falha ao enviar dados. Status: ${response.statusCode}');
     }

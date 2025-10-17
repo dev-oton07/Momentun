@@ -35,7 +35,7 @@ class UsuarioService {
   Future<Usuario?> atualizarUsuario(Usuario usuario) async {
     try {
       final responseBody = await patch(
-        'usuario', // rota da sua API
+        'usuario',
         body: {
           "id": usuario.idUsuario,
           "nome": usuario.nome,
@@ -59,6 +59,22 @@ class UsuarioService {
     } catch (e) {
       print('Ocorreu um erro ao atualizar o usuário: $e');
       return null;
+    }
+  }
+
+  Future<bool> loginUsuario(String email, String senha) async {
+    try {
+      final data = {'email': email, 'senha': senha};
+      final response = await post("usuario/login", data);
+
+      if (response['message'] == 'LOGIN BEM-SUCEDIDO') {
+        return true;
+      } else {
+        return false;
+      }
+    } catch (e) {
+      print('Erro no login: $e');
+      return false;
     }
   }
 }
