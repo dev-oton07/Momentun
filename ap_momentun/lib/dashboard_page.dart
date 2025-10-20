@@ -5,9 +5,10 @@ import './objects/obj_todo.dart';
 import './objects/obj_usuario.dart';
 import 'alterar_perfil.dart';
 import './services/usuario_service.dart';
+import 'create_reminder_dialog.dart';
 
 class DashboardPage extends StatefulWidget {
-  final Usuario usuario; // A tela recebe o usuário logado
+  final Usuario usuario;
 
   const DashboardPage({super.key, required this.usuario});
 
@@ -22,32 +23,57 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void initState() {
     super.initState();
-    futureToDoTasks = fetchToDoTasks();
-    doneToDoTasks = fetchDoneTasks();
+    futureToDoTasks = fetchToDoTasks(widget.usuario.idUsuario);
+    doneToDoTasks = fetchDoneTasks(widget.usuario.idUsuario);
   }
 
-  Future<List<ToDo>> fetchToDoTasks() async {
-    final endpoint = 'todo/${widget.usuario.idUsuario}';
-    final response = await get(endpoint);
+  Future<void> _criarToDo(String titulo, String descricao) async {
+    final body = {
+      'id_usuario': widget.usuario.idUsuario,
+      'id_tipo': 1,
+      'titulo': titulo,
+      'descricao': descricao,
+      'prioridade': 1,
+      'data_criacao': DateTime.now().toIso8601String(),
+      'data_validade': DateTime.now().add(const Duration(days: 7)).toIso8601String(),
+    };
 
-    final List<dynamic> data = response['recordset'] ?? [];
+    bool sucesso = await criarTarefa(body);
 
-    return data.map((json) => ToDo.fromJson(json)).toList();
+    if (sucesso && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tarefa criada com sucesso!')),
+      );
+      setState(() {
+        futureToDoTasks = fetchToDoTasks(widget.usuario.idUsuario);
+      });
+    } else if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Erro ao criar tarefa')),
+      );
+    }
   }
 
-  Future<List<ToDo>> fetchDoneTasks() async {
-    final endpoint = 'done/${widget.usuario.idUsuario}';
-    final response = await get(endpoint);
-
-    final List<dynamic> data = response['recordset'] ?? [];
-
-    return data.map((json) => ToDo.fromJson(json)).toList();
-  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF0F0F0),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () async {
+          final result = await showDialog(
+            context: context,
+            builder: (context) => const CreateReminderDialog(),
+          );  
+
+          if (result != null && result['title'] != null) {
+            await _criarToDo(result['title'], result['description'] ?? '');
+          }
+        },
+        backgroundColor: Colors.deepPurple,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
+
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 16.0),
@@ -61,145 +87,10 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: 24),
               const CalendarioHorizontal(),
               const SizedBox(height: 24),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.only(top: 16.0, bottom: 8.0),
-                        child: Text(
-                          'Tarefas Pendentes',
-                          style: TextStyle(
-                            color: Colors.blue,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16.0,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _buildTaskSection(
-                                  '',
-                                  futureToDoTasks,
-                                  Colors.blue,
-                                  Icons.check_circle,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              /* Expanded(
-  child: Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-    // 1. Column para separar o título fixo da lista rolável.
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // ================== TÍTULO FIXO ==================
-        const Padding(
-          padding: EdgeInsets.only(top: 16.0, bottom: 8.0),
-          child: Text(
-            'Tarefas Concluidas',
-            style: TextStyle(
-              color: Colors.blue,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-
-        // ================== LISTA ROLÁVEL ==================
-        // 2. Expanded faz a lista ocupar todo o espaço restante.
-        Expanded(
-          // 3. ListView.builder é a forma mais eficiente de criar listas.
-          child: ListView.builder(
-            itemCount: doneToDoTasks.length,
-            itemBuilder: (context, index) {
-              // Pega a tarefa específica para esta linha.
-              final task = doneToDoTasks[index];
-
-              // 4. ListTile é perfeito para criar cada item da lista.
-              return ListTile(
-                // Supondo que seu objeto 'task' tenha uma propriedade 'title'.
-                title: Text(task.title),
-
-                // 5. 'trailing' é o lugar ideal para o botão de ação.
-                trailing: IconButton(
-                  icon: const Icon(
-                    Icons.check_circle,
-                    color: Colors.green, // Cor do ícone
-                  ),
-                  onPressed: () {
-                    // Ação a ser executada ao clicar no botão.
-                    // Você tem acesso à 'task' específica desta linha.
-                    print('Botão da tarefa "${task.title}" foi clicado!');
-                    // Ex: marcarTarefaComoPendente(task.id);
-                  },
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    ),
-  ),
-),
-*/
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.only(top: 16.0, bottom: 8.0),
-                        child: Text(
-                          'Tarefas Concluidas',
-                          style: TextStyle(
-                            color: Colors.blue,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16.0,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _buildTaskSection(
-                                  '',
-                                  doneToDoTasks, // Supondo que esta variável exista
-                                  Colors.blue,
-                                  Icons.check_circle,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              _buildTaskSection('Tarefas Pendentes', futureToDoTasks, Colors.blue,
+                  Icons.radio_button_unchecked),
+              _buildTaskSection('Tarefas Concluídas', doneToDoTasks, Colors.green,
+                  Icons.check_circle),
             ],
           ),
         ),
@@ -208,9 +99,8 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildHeader(Usuario usuario) {
-    final fotoUrl = usuario.foto.isEmpty
-        ? UsuarioService.DEFAULT_IMAGE_URL
-        : usuario.foto;
+    final fotoUrl =
+        usuario.foto.isEmpty ? UsuarioService.DEFAULT_IMAGE_URL : usuario.foto;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -259,40 +149,46 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildTaskSection(
-    String title,
-    Future<List<ToDo>> futureTasks,
-    Color taskColor,
-    IconData taskIcon,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+      String title, Future<List<ToDo>> futureTasks, Color taskColor, IconData taskIcon) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 16.0, bottom: 8.0),
+              child: Text(
+                title,
+                style: const TextStyle(
+                    color: Colors.blue, fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+            ),
+            Expanded(
+              child: FutureBuilder<List<ToDo>>(
+                future: futureTasks,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  } else if (snapshot.hasError) {
+                    return Text('Erro: ${snapshot.error}');
+                  } else if (snapshot.hasData && snapshot.data!.isNotEmpty) {
+                    return SingleChildScrollView(
+                      child: Column(
+                        children: snapshot.data!
+                            .map((task) => _buildTaskCard(task, taskColor, taskIcon))
+                            .toList(),
+                      ),
+                    );
+                  } else {
+                    return const Text('Nenhuma tarefa encontrada.');
+                  }
+                },
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 10),
-        FutureBuilder<List<ToDo>>(
-          future: futureTasks,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              ); // Centralizado
-            } else if (snapshot.hasError) {
-              return Text('Erro: ${snapshot.error}');
-            } else if (snapshot.hasData && snapshot.data!.isNotEmpty) {
-              return Column(
-                children: snapshot.data!.map((task) {
-                  return _buildTaskCard(task, taskColor, taskIcon);
-                }).toList(),
-              );
-            } else {
-              return const Text('Nenhuma tarefa encontrada.');
-            }
-          },
-        ),
-      ],
+      ),
     );
   }
 
