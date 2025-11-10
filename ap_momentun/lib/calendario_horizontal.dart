@@ -4,7 +4,9 @@ import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 class CalendarioHorizontal extends StatefulWidget {
-  const CalendarioHorizontal({super.key});
+  final ValueChanged<DateTime>? onDateSelected;
+
+  const CalendarioHorizontal({super.key, this.onDateSelected});
 
   @override
   State<CalendarioHorizontal> createState() => _CalendarioHorizontalState();
@@ -14,7 +16,7 @@ class _CalendarioHorizontalState extends State<CalendarioHorizontal> {
   late ScrollController _scrollController;
   late List<DateTime> _diasDoMes;
   late int _diaAtualIndex;
-  int? _diaSelecionadoIndex;
+  int? diaSelecionadoIndex;
 
   final double _itemWidth = 65.0;
 
@@ -26,7 +28,7 @@ class _CalendarioHorizontalState extends State<CalendarioHorizontal> {
     _scrollController = ScrollController();
     _gerarDiasDoMes();
 
-    _diaSelecionadoIndex = _diaAtualIndex;
+    diaSelecionadoIndex = _diaAtualIndex;
 
     // Rola para o dia atual APÓS a interface ser construída
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -79,7 +81,7 @@ class _CalendarioHorizontalState extends State<CalendarioHorizontal> {
         itemBuilder: (context, index) {
           final dia = _diasDoMes[index];
           final ehHoje = index == _diaAtualIndex;
-          final estaSelecionado = index == _diaSelecionadoIndex;
+          final estaSelecionado = index == diaSelecionadoIndex;
 
           return _buildItemDia(dia, ehHoje, estaSelecionado, index);
         },
@@ -94,8 +96,9 @@ class _CalendarioHorizontalState extends State<CalendarioHorizontal> {
     return GestureDetector(
       onTap: () {
         setState(() {
-          _diaSelecionadoIndex = index;
+          diaSelecionadoIndex = index;
         });
+         widget.onDateSelected?.call(dia);
       },
       child: Container(
         width: _itemWidth,

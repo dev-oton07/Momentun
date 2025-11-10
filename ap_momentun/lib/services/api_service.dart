@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import '../objects/obj_todo.dart';
 import '../objects/obj_usuario.dart';
 
-const String _apiUrl = 'http://177.220.18.11:3000';
+const String _apiUrl = 'http://177.220.18.13:3000';
 
 /// --------------------- Funções da API --------------------- ///
 

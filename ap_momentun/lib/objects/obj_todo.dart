@@ -27,8 +27,8 @@ class ToDo {
       titulo: json['Titulo'],
       descricao: json['Descricao'],
       prioridade: json['Dificulade'],
-      dataCriacao: DateTime.parse(json['Data_Criacao']),
-      dataValidade: DateTime.parse(json['Data_Validade']),
+      dataCriacao: DateTime.parse(json['Data_Criacao']).toLocal(),
+      dataValidade: DateTime.parse(json['Data_Validade']).toLocal(),
     );
   }
 }

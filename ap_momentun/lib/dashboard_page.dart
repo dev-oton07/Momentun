@@ -19,12 +19,20 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   late Future<List<ToDo>> futureToDoTasks;
   late Future<List<ToDo>> doneToDoTasks;
+  DateTime _dataSelecionada = DateTime.now();
 
   @override
   void initState() {
     super.initState();
     futureToDoTasks = fetchToDoTasks(widget.usuario.idUsuario);
     doneToDoTasks = fetchDoneTasks(widget.usuario.idUsuario);
+  }
+
+  // ✅ Função correta para comparar datas ignorando hora
+  bool _isSameDay(DateTime a, DateTime b) {
+    a = DateTime(a.year, a.month, a.day);
+    b = DateTime(b.year, b.month, b.day);
+    return a == b;
   }
 
   Future<void> _criarToDo(String titulo, String descricao) async {
@@ -54,7 +62,6 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -64,7 +71,7 @@ class _DashboardPageState extends State<DashboardPage> {
           final result = await showDialog(
             context: context,
             builder: (context) => const CreateReminderDialog(),
-          );  
+          );
 
           if (result != null && result['title'] != null) {
             await _criarToDo(result['title'], result['description'] ?? '');
@@ -85,7 +92,16 @@ class _DashboardPageState extends State<DashboardPage> {
                 child: _buildHeader(widget.usuario),
               ),
               const SizedBox(height: 24),
-              const CalendarioHorizontal(),
+
+              // ✅ Calendário que muda o dia selecionado
+              CalendarioHorizontal(
+                onDateSelected: (DateTime data) {
+                  setState(() {
+                    _dataSelecionada = DateTime(data.year, data.month, data.day);
+                  });
+                },
+              ),
+
               const SizedBox(height: 24),
               _buildTaskSection('Tarefas Pendentes', futureToDoTasks, Colors.blue,
                   Icons.radio_button_unchecked),
@@ -156,33 +172,44 @@ class _DashboardPageState extends State<DashboardPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 16.0, bottom: 8.0),
-              child: Text(
-                title,
+            Text(title,
                 style: const TextStyle(
-                    color: Colors.blue, fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-            ),
+                    color: Colors.blue, fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+
             Expanded(
               child: FutureBuilder<List<ToDo>>(
                 future: futureTasks,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
-                  } else if (snapshot.hasError) {
-                    return Text('Erro: ${snapshot.error}');
-                  } else if (snapshot.hasData && snapshot.data!.isNotEmpty) {
-                    return SingleChildScrollView(
-                      child: Column(
-                        children: snapshot.data!
-                            .map((task) => _buildTaskCard(task, taskColor, taskIcon))
-                            .toList(),
-                      ),
-                    );
-                  } else {
-                    return const Text('Nenhuma tarefa encontrada.');
                   }
+                  if (snapshot.hasError) {
+                    return Text('Erro: ${snapshot.error}');
+                  }
+
+                  final todos = snapshot.data ?? [];
+
+                  print("===== LISTA DE TAREFAS =====");
+                  for (var t in todos) {
+                    print("Título: ${t.titulo} | Validade: ${t.dataValidade.toLocal()}");
+                  }
+                  print("Dia selecionado: $_dataSelecionada");
+                  print("============================");
+
+                  final todosFiltrados = todos.where((tarefa) {
+                    return _isSameDay(tarefa.dataValidade.toLocal(), _dataSelecionada);
+                  }).toList();
+
+                  if (todosFiltrados.isEmpty) {
+                    return const Text('Nenhuma tarefa encontrada neste dia.');
+                  }
+
+                  return ListView(
+                    children: todosFiltrados
+                        .map((task) => _buildTaskCard(task, taskColor, taskIcon))
+                        .toList(),
+                  );
                 },
               ),
             ),
@@ -203,7 +230,7 @@ class _DashboardPageState extends State<DashboardPage> {
           child: Icon(icon, color: color),
         ),
         title: Text(task.titulo),
-        subtitle: Text('Dificuldade: ${task.prioridade ?? 'Não informada'}'),
+        subtitle: Text('Dificuldade: ${task.prioridade}'),
       ),
     );
   }
