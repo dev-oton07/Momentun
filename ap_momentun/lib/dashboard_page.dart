@@ -28,7 +28,6 @@ class _DashboardPageState extends State<DashboardPage> {
     doneToDoTasks = fetchDoneTasks(widget.usuario.idUsuario);
   }
 
-  // ✅ Função correta para comparar datas ignorando hora
   bool _isSameDay(DateTime a, DateTime b) {
     a = DateTime(a.year, a.month, a.day);
     b = DateTime(b.year, b.month, b.day);
@@ -93,7 +92,6 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
               const SizedBox(height: 24),
 
-              // ✅ Calendário que muda o dia selecionado
               CalendarioHorizontal(
                 onDateSelected: (DateTime data) {
                   setState(() {
@@ -103,8 +101,10 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
 
               const SizedBox(height: 24),
+
               _buildTaskSection('Tarefas Pendentes', futureToDoTasks, Colors.blue,
                   Icons.radio_button_unchecked),
+
               _buildTaskSection('Tarefas Concluídas', doneToDoTasks, Colors.green,
                   Icons.check_circle),
             ],
@@ -190,12 +190,12 @@ class _DashboardPageState extends State<DashboardPage> {
 
                   final todos = snapshot.data ?? [];
 
-                  print("===== LISTA DE TAREFAS =====");
+                  print("===== $title =====");
                   for (var t in todos) {
-                    print("Título: ${t.titulo} | Validade: ${t.dataValidade.toLocal()}");
+                    print("$title: ${t.titulo} | Validade: ${t.dataValidade.toLocal()}");
                   }
                   print("Dia selecionado: $_dataSelecionada");
-                  print("============================");
+                  print("=======================");
 
                   final todosFiltrados = todos.where((tarefa) {
                     return _isSameDay(tarefa.dataValidade.toLocal(), _dataSelecionada);
@@ -230,23 +230,21 @@ class _DashboardPageState extends State<DashboardPage> {
           child: IconButton(
             icon: const Icon(Icons.check, color: Colors.blue),
             onPressed: () async {
-            try {
-              await marcarTarefaComoConcluida(task.idTarefa);
-              setState(() {
-                futureToDoTasks = fetchToDoTasks();
-                doneToDoTasks = fetchDoneTasks();
-              });
-            } catch (e) {
-              print(e);
-            }
-          },
+              try {
+                await marcarTarefaComoConcluida(task.idTarefa);
+                setState(() {
+                  futureToDoTasks = fetchToDoTasks(widget.usuario.idUsuario);
+                  doneToDoTasks = fetchDoneTasks(widget.usuario.idUsuario);
+                });
+              } catch (e) {
+                print(e);
+              }
+            },
           ),
         ),
         title: Text(task.titulo),
-        subtitle: Text('Dificuldade: ${task.prioridade ?? 'Não informada'}'),
+        subtitle: Text('Dificuldade: ${task.prioridade}'),
       ),
     );
   }
 }
-
-
