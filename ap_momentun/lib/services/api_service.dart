@@ -66,6 +66,28 @@ Future<List<ToDo>> fetchDoneTasks(int idUsuario) async {
   return data.map((json) => ToDo.fromJson(json)).toList();
 }
 
+Future<void> marcarTarefaComoConcluida(int idTarefa) async {
+  final url = Uri.parse('$_apiUrl/todo/$idTarefa');
+
+  try {
+    final response = await http.post(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      // Sem body, pois sua API não precisa
+    );
+
+    if (response.statusCode == 200) {
+      print('✅ Tarefa $idTarefa marcada como concluída!');
+      print('Resposta: ${response.body}');
+    } else {
+      throw Exception(
+          'Erro ao marcar tarefa. Status: ${response.statusCode} - ${response.body}');
+    }
+  } catch (e) {
+    throw Exception('❌ Erro ao conectar à API: $e');
+  }
+}
+
 /// --------------------- Funções genéricas --------------------- ///
 
 Future<Map<String, dynamic>> get(String endpoint) async {

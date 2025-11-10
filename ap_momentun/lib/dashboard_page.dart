@@ -227,11 +227,26 @@ class _DashboardPageState extends State<DashboardPage> {
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: color.withOpacity(0.2),
-          child: Icon(icon, color: color),
+          child: IconButton(
+            icon: const Icon(Icons.check, color: Colors.blue),
+            onPressed: () async {
+            try {
+              await marcarTarefaComoConcluida(task.idTarefa);
+              setState(() {
+                futureToDoTasks = fetchToDoTasks();
+                doneToDoTasks = fetchDoneTasks();
+              });
+            } catch (e) {
+              print(e);
+            }
+          },
+          ),
         ),
         title: Text(task.titulo),
-        subtitle: Text('Dificuldade: ${task.prioridade}'),
+        subtitle: Text('Dificuldade: ${task.prioridade ?? 'Não informada'}'),
       ),
     );
   }
 }
+
+
