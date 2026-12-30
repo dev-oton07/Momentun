@@ -44,26 +44,30 @@ class _CadastroPageState extends State<CadastroPage> {
 
     setState(() => _isLoading = true);
 
-    final sucesso = await cadastrarUsuario(
-      nomeCtrl.text.trim(),
-      emailCtrl.text.trim(),
-      senhaCtrl.text,
-    );
+    try {
+      await cadastrarUsuario(
+        nomeCtrl.text.trim(),
+        emailCtrl.text.trim(),
+        senhaCtrl.text,
+      );
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    if (sucesso) {
       scaffoldMessenger.showSnackBar(
         const SnackBar(content: Text("Cadastro realizado com sucesso!")),
       );
-      navigator.pop();
-    } else {
-      scaffoldMessenger.showSnackBar(
-        const SnackBar(content: Text("Erro ao cadastrar. Tente outro e-mail.")),
+      // Esta tela substituiu o login (pushReplacement), então não há rota anterior
+      // para voltar com pop(): abrimos o login de novo.
+      navigator.pushReplacement(
+        MaterialPageRoute(builder: (context) => const LoginPage()),
       );
+    } on ApiException catch (erro) {
+      if (!mounted) return;
+      // Mostra o motivo real informado pela API (ex.: "E-mail já cadastrado").
+      scaffoldMessenger.showSnackBar(SnackBar(content: Text(erro.message)));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
-    
-    setState(() => _isLoading = false);
   }
 
   @override
@@ -101,7 +105,7 @@ class _CadastroPageState extends State<CadastroPage> {
                     decoration: const InputDecoration(labelText: "Email", prefixIcon: Icon(Icons.email, color: Global.roxoEscuro), filled: true, fillColor: Global.branco, enabledBorder: bordaPadrao, focusedBorder: bordaPadrao),
                     validator: (v) {
                       if (v == null || v.trim().isEmpty) return "Informe o email";
-                      if (!RegExp(r"^[\w.-]+@([\w-]+\.)+[\w-]{2,4}$").hasMatch(v)) return "Email inválido";
+                      if (!RegExp(r"^[\w.-]+@([\w-]+\.)+[\w-]{2,}$").hasMatch(v)) return "Email inválido";
                       return null;
                     },
                   ),

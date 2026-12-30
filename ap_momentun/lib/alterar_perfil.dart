@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import './objects/obj_usuario.dart';
 import './services/usuario_service.dart';
+import './services/api_service.dart' show cloudinaryProxyUrl;
 import 'package:http/http.dart' as http;
 import 'dart:io' show File;
 import 'dart:convert';
@@ -11,7 +12,10 @@ import 'dart:typed_data';
 class AlterarPerfil extends StatefulWidget {
   final Usuario usuario; // Agora recebe o objeto completo
 
-  const AlterarPerfil({required this.usuario, super.key});
+  // Chamado quando nome ou foto são salvos, para quem abriu o diálogo atualizar a tela.
+  final ValueChanged<Usuario>? aoAtualizar;
+
+  const AlterarPerfil({required this.usuario, this.aoAtualizar, super.key});
 
   @override
   State<AlterarPerfil> createState() => _AlterarPerfilState();
@@ -31,8 +35,6 @@ class _AlterarPerfilState extends State<AlterarPerfil> {
   Widget build(BuildContext context) {
     final id = _usuarioAtual.idUsuario;
     final nome = _usuarioAtual.nome;
-    final email = _usuarioAtual.email;
-    final senha = _usuarioAtual.senha;
     final foto = _usuarioAtual.foto.isEmpty
         ? UsuarioService.DEFAULT_IMAGE_URL
         : _usuarioAtual.foto;
@@ -63,7 +65,6 @@ class _AlterarPerfilState extends State<AlterarPerfil> {
                   style: const TextStyle(
                     color: Colors.black,
                     fontSize: 14,
-                    fontFamily: 'Poppins',
                     height: 1.2,
                   ),
                 ),
@@ -100,22 +101,20 @@ class _AlterarPerfilState extends State<AlterarPerfil> {
                             final url = cloudResult['url']!;
                             final newPublicId = cloudResult['publicId']!;
 
-                            final usuarioAtualizado = Usuario(
-                              idUsuario: id,
-                              nome: nome,
-                              email: email,
-                              senha: senha,
-                              foto: url,
-                              publicId: newPublicId,
+                            // A API devolve o usuário como ficou salvo; se falhar, cai no catch.
+                            final usuarioAtualizado =
+                                await _usuarioService.atualizarUsuario(
+                              _usuarioAtual.copyWith(
+                                foto: url,
+                                publicId: newPublicId,
+                              ),
                             );
 
-                            await _usuarioService.atualizarUsuario(
-                              usuarioAtualizado,
-                            );
-
+                            if (!mounted) return;
                             setState(() {
                               _usuarioAtual = usuarioAtualizado;
                             });
+                            widget.aoAtualizar?.call(usuarioAtualizado);
 
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
@@ -123,6 +122,7 @@ class _AlterarPerfilState extends State<AlterarPerfil> {
                               ),
                             );
                           } catch (e) {
+                            if (!mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text('Erro ao atualizar foto: $e'),
@@ -135,7 +135,7 @@ class _AlterarPerfilState extends State<AlterarPerfil> {
                         radius: 50,
                         backgroundImage: NetworkImage(foto),
                         onBackgroundImageError: (exception, stackTrace) {
-                          print('Erro ao carregar imagem: $exception');
+                          debugPrint('Erro ao carregar imagem: $exception');
                         },
                       ),
                     ),
@@ -176,22 +176,16 @@ class _AlterarPerfilState extends State<AlterarPerfil> {
                             novoNome.isNotEmpty &&
                             novoNome != nome) {
                           try {
-                            final usuarioAtualizado = Usuario(
-                              idUsuario: id,
-                              nome: novoNome,
-                              email: email,
-                              senha: senha,
-                              foto: _usuarioAtual.foto,
-                              publicId: _usuarioAtual.publicId,
+                            final usuarioAtualizado =
+                                await _usuarioService.atualizarUsuario(
+                              _usuarioAtual.copyWith(nome: novoNome),
                             );
 
-                            await _usuarioService.atualizarUsuario(
-                              usuarioAtualizado,
-                            );
-
+                            if (!mounted) return;
                             setState(() {
                               _usuarioAtual = usuarioAtualizado;
                             });
+                            widget.aoAtualizar?.call(usuarioAtualizado);
 
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
@@ -199,6 +193,7 @@ class _AlterarPerfilState extends State<AlterarPerfil> {
                               ),
                             );
                           } catch (e) {
+                            if (!mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text('Erro ao atualizar nome: $e'),
@@ -215,7 +210,6 @@ class _AlterarPerfilState extends State<AlterarPerfil> {
                           style: const TextStyle(
                             color: Colors.black,
                             fontSize: 32,
-                            fontFamily: 'Poppins',
                             height: 1.2,
                           ),
                         ),
@@ -237,7 +231,7 @@ class _AlterarPerfilState extends State<AlterarPerfil> {
     String? oldPublicID,
   ) async {
     final response = await http.put(
-      Uri.parse('https://api-cloudinary.vercel.app/userPhoto/$userId'),
+      Uri.parse('$cloudinaryProxyUrl/userPhoto/$userId'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'image': base64Encode(bytes), 'publicID': oldPublicID}),
     );

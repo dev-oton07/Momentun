@@ -1,11 +1,10 @@
 // lib/login_page.dart
 
-import 'package:ap_momentun/cadastro_page.dart';
 import 'package:flutter/material.dart';
+import 'cadastro_page.dart';
 import 'dashboard_page.dart';
-import 'services/api_service.dart';
+import 'services/api_service.dart' show ApiException;
 import 'global.dart';
-import './objects/obj_usuario.dart';
 import './services/usuario_service.dart';
 
 class LoginPage extends StatefulWidget {
@@ -21,10 +20,6 @@ class _LoginPageState extends State<LoginPage> {
   bool _isLoading = false;
   final UsuarioService _usuarioService = UsuarioService();
 
-  /*final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _senhaController = TextEditingController();
-  bool _isLoading = false;*/
-
   @override
   void dispose() {
     _emailController.dispose();
@@ -33,41 +28,36 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _handleLogin() async {
+    // Guardados antes do await: depois dele o context pode já não ser válido.
+    final navigator = Navigator.of(context);
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+
     setState(() {
       _isLoading = true;
     });
 
     final email = _emailController.text.trim();
-    final senha = _senhaController.text.trim();
+    // Sem trim na senha: o cadastro também grava a senha exatamente como foi digitada.
+    final senha = _senhaController.text;
 
-    final logou = await _usuarioService.loginUsuario(email, senha);
+    try {
+      // Uma única chamada: a API devolve o token e os dados do usuário.
+      final usuario = await _usuarioService.loginUsuario(email, senha);
 
-    if (logou) {
-      final data = await get("usuarioEmail/$email");
-      final id = data['recordset'][0]['ID_Usuario'];
-
-      final usuario = await _usuarioService.buscarUsuario(id);
-      if (usuario == null) {
-        throw Exception("Usuário não encontrado");
-      }
-
-      Navigator.pushReplacement(
-        context,
+      navigator.pushReplacement(
         MaterialPageRoute(
           builder: (context) => DashboardPage(usuario: usuario),
         ),
       );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Email ou senha inválidos. Tente novamente.'),
-        ),
-      );
+    } on ApiException catch (erro) {
+      scaffoldMessenger.showSnackBar(SnackBar(content: Text(erro.message)));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
-
-    setState(() {
-      _isLoading = false;
-    });
   }
 
   // --- Widgets de UI (os mesmos do tutorial anterior) ---

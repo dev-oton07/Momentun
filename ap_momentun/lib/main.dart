@@ -1,9 +1,24 @@
 // lib/main.dart
 import 'package:flutter/material.dart';
 import 'login_page.dart';
-import 'alterar_perfil.dart';
+import 'services/api_service.dart';
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+final GlobalKey<ScaffoldMessengerState> messengerKey =
+    GlobalKey<ScaffoldMessengerState>();
 
 void main() {
+  // Quando a API recusa o token (expirado ou inválido), volta para a tela de login.
+  aoSessaoExpirar = () {
+    navigatorKey.currentState?.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const LoginPage()),
+      (rota) => false,
+    );
+    messengerKey.currentState?.showSnackBar(
+      const SnackBar(content: Text('Sessão expirada. Entre novamente.')),
+    );
+  };
+
   runApp(const MyApp());
 }
 
@@ -13,6 +28,8 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
+      scaffoldMessengerKey: messengerKey,
       debugShowCheckedModeBanner: false,
       title: 'Momentum App',
       theme: ThemeData(

@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Só em debug/profile: permite falar com a API local por HTTP (sem TLS).
+         O build de release não tem esta exceção. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

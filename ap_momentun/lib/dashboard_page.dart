@@ -17,6 +17,8 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
+  // Guarda o usuário atual: o perfil pode mudar (nome, foto) enquanto o painel está aberto.
+  late Usuario _usuario;
   late Future<List<ToDo>> futureToDoTasks;
   late Future<List<ToDo>> doneToDoTasks;
   DateTime _dataSelecionada = DateTime.now();
@@ -24,8 +26,18 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void initState() {
     super.initState();
-    futureToDoTasks = fetchToDoTasks(widget.usuario.idUsuario);
-    doneToDoTasks = fetchDoneTasks(widget.usuario.idUsuario);
+    _usuario = widget.usuario;
+    futureToDoTasks = _buscarPendentes();
+    doneToDoTasks = _buscarConcluidas();
+  }
+
+  // As pendentes são pedidas à API só do dia selecionado no calendário.
+  Future<List<ToDo>> _buscarPendentes() {
+    return fetchToDoTasks(_usuario.idUsuario, dia: _dataSelecionada);
+  }
+
+  Future<List<ToDo>> _buscarConcluidas() {
+    return fetchDoneTasks(_usuario.idUsuario);
   }
 
   bool _isSameDay(DateTime a, DateTime b) {
@@ -35,28 +47,50 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _criarToDo(String titulo, String descricao) async {
-    final body = {
-      'id_usuario': widget.usuario.idUsuario,
-      'id_tipo': 1,
-      'titulo': titulo,
-      'descricao': descricao,
-      'prioridade': 1,
-      'data_criacao': DateTime.now().toIso8601String(),
-      'data_validade': DateTime.now().add(const Duration(days: 7)).toIso8601String(),
-    };
+    // A tarefa vence no fim do dia que está selecionado no calendário.
+    final validade = DateTime(
+      _dataSelecionada.year,
+      _dataSelecionada.month,
+      _dataSelecionada.day,
+      23,
+      59,
+    );
 
-    bool sucesso = await criarTarefa(body);
+    try {
+      await criarTarefa(
+        titulo: titulo,
+        descricao: descricao,
+        dataValidade: validade,
+      );
 
-    if (sucesso && context.mounted) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Tarefa criada com sucesso!')),
       );
       setState(() {
-        futureToDoTasks = fetchToDoTasks(widget.usuario.idUsuario);
+        futureToDoTasks = _buscarPendentes();
       });
-    } else if (context.mounted) {
+    } on ApiException catch (erro) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Erro ao criar tarefa')),
+        SnackBar(content: Text(erro.message)),
+      );
+    }
+  }
+
+  Future<void> _concluirTarefa(ToDo tarefa) async {
+    try {
+      await marcarTarefaComoConcluida(tarefa.idTarefa);
+
+      if (!mounted) return;
+      setState(() {
+        futureToDoTasks = _buscarPendentes();
+        doneToDoTasks = _buscarConcluidas();
+      });
+    } on ApiException catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(erro.message)),
       );
     }
   }
@@ -72,9 +106,16 @@ class _DashboardPageState extends State<DashboardPage> {
             builder: (context) => const CreateReminderDialog(),
           );
 
-          if (result != null && result['title'] != null) {
-            await _criarToDo(result['title'], result['description'] ?? '');
+          if (result == null || !mounted) return;
+
+          final titulo = (result['title'] as String).trim();
+          if (titulo.isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Informe um título para a tarefa.')),
+            );
+            return;
           }
+          await _criarToDo(titulo, result['description'] ?? '');
         },
         backgroundColor: Colors.deepPurple,
         child: const Icon(Icons.add, color: Colors.white),
@@ -88,7 +129,7 @@ class _DashboardPageState extends State<DashboardPage> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: _buildHeader(widget.usuario),
+                child: _buildHeader(_usuario),
               ),
               const SizedBox(height: 24),
 
@@ -96,6 +137,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 onDateSelected: (DateTime data) {
                   setState(() {
                     _dataSelecionada = DateTime(data.year, data.month, data.day);
+                    futureToDoTasks = _buscarPendentes();
                   });
                 },
               ),
@@ -103,10 +145,12 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: 24),
 
               _buildTaskSection('Tarefas Pendentes', futureToDoTasks, Colors.blue,
-                  Icons.radio_button_unchecked),
+                  Icons.radio_button_unchecked,
+                  concluidas: false),
 
               _buildTaskSection('Tarefas Concluídas', doneToDoTasks, Colors.green,
-                  Icons.check_circle),
+                  Icons.check_circle,
+                  concluidas: true),
             ],
           ),
         ),
@@ -147,7 +191,15 @@ class _DashboardPageState extends State<DashboardPage> {
                     ],
                   ),
                   padding: const EdgeInsets.all(16),
-                  child: AlterarPerfil(usuario: usuario),
+                  child: AlterarPerfil(
+                    usuario: usuario,
+                    // Atualiza o avatar do painel e o que o diálogo mostrar da próxima vez.
+                    aoAtualizar: (usuarioAtualizado) {
+                      setState(() {
+                        _usuario = usuarioAtualizado;
+                      });
+                    },
+                  ),
                 ),
               ),
             );
@@ -165,7 +217,8 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildTaskSection(
-      String title, Future<List<ToDo>> futureTasks, Color taskColor, IconData taskIcon) {
+      String title, Future<List<ToDo>> futureTasks, Color taskColor, IconData taskIcon,
+      {required bool concluidas}) {
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -190,13 +243,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
                   final todos = snapshot.data ?? [];
 
-                  print("===== $title =====");
-                  for (var t in todos) {
-                    print("$title: ${t.titulo} | Validade: ${t.dataValidade.toLocal()}");
-                  }
-                  print("Dia selecionado: $_dataSelecionada");
-                  print("=======================");
-
+                  // As pendentes já vêm filtradas pela API; as concluídas ainda são filtradas aqui.
                   final todosFiltrados = todos.where((tarefa) {
                     return _isSameDay(tarefa.dataValidade.toLocal(), _dataSelecionada);
                   }).toList();
@@ -207,7 +254,8 @@ class _DashboardPageState extends State<DashboardPage> {
 
                   return ListView(
                     children: todosFiltrados
-                        .map((task) => _buildTaskCard(task, taskColor, taskIcon))
+                        .map((task) =>
+                            _buildTaskCard(task, taskColor, taskIcon, concluidas))
                         .toList(),
                   );
                 },
@@ -219,7 +267,7 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _buildTaskCard(ToDo task, Color color, IconData icon) {
+  Widget _buildTaskCard(ToDo task, Color color, IconData icon, bool concluida) {
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 0,
@@ -227,23 +275,16 @@ class _DashboardPageState extends State<DashboardPage> {
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: color.withOpacity(0.2),
-          child: IconButton(
-            icon: const Icon(Icons.check, color: Colors.blue),
-            onPressed: () async {
-              try {
-                await marcarTarefaComoConcluida(task.idTarefa);
-                setState(() {
-                  futureToDoTasks = fetchToDoTasks(widget.usuario.idUsuario);
-                  doneToDoTasks = fetchDoneTasks(widget.usuario.idUsuario);
-                });
-              } catch (e) {
-                print(e);
-              }
-            },
-          ),
+          // Tarefa concluída só mostra o ícone; o botão de concluir existe apenas nas pendentes.
+          child: concluida
+              ? Icon(icon, color: color)
+              : IconButton(
+                  icon: const Icon(Icons.check, color: Colors.blue),
+                  onPressed: () => _concluirTarefa(task),
+                ),
         ),
         title: Text(task.titulo),
-        subtitle: Text('Dificuldade: ${task.prioridade}'),
+        subtitle: Text('Dificuldade: ${task.dificuldade}'),
       ),
     );
   }

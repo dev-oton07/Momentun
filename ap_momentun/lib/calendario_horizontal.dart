@@ -19,6 +19,8 @@ class _CalendarioHorizontalState extends State<CalendarioHorizontal> {
   int? diaSelecionadoIndex;
 
   final double _itemWidth = 65.0;
+  // Margem lateral de cada item (veja o Container em _buildItemDia).
+  final double _itemMargin = 4.0;
 
   @override
   void initState() {
@@ -60,14 +62,22 @@ class _CalendarioHorizontalState extends State<CalendarioHorizontal> {
 
   /// Calcula a posição e rola a lista para centralizar o dia atual.
   void _centralizarDiaAtual() {
+    if (!mounted || !_scrollController.hasClients) return;
+
     // Pega a largura total da tela
     final screenWidth = MediaQuery.of(context).size.width;
-    
+
+    // Cada item ocupa a largura do card MAIS as margens dos dois lados.
+    final larguraDoItem = _itemWidth + 2 * _itemMargin;
+
     // Calcula o deslocamento necessário para centralizar o item
     // Posição do item - (metade da tela) + (metade do item)
-    final offset = (_diaAtualIndex * _itemWidth) - (screenWidth / 2) + (_itemWidth / 2);
+    final offset =
+        (_diaAtualIndex * larguraDoItem) - (screenWidth / 2) + (larguraDoItem / 2);
 
-    _scrollController.jumpTo(offset);
+    // Nos primeiros dias do mês o cálculo dá negativo; limita ao início da lista.
+    final maximo = _scrollController.position.maxScrollExtent;
+    _scrollController.jumpTo(offset.clamp(0.0, maximo).toDouble());
   }
 
   @override
@@ -102,7 +112,7 @@ class _CalendarioHorizontalState extends State<CalendarioHorizontal> {
       },
       child: Container(
         width: _itemWidth,
-        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        margin: EdgeInsets.symmetric(horizontal: _itemMargin, vertical: 8),
         decoration: BoxDecoration(
           color: estaSelecionado ? const Color.fromRGBO(69, 65, 119, 1.0) : Colors.transparent,
           borderRadius: BorderRadius.circular(12),

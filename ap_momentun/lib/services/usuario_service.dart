@@ -6,75 +6,37 @@ class UsuarioService {
   static const String DEFAULT_IMAGE_URL =
       "https://res.cloudinary.com/drtemkqnf/image/upload/v1759070356/logo_w6pfz0.png";
 
-  // 1. Método para buscar o perfil do usuário
-  Future<Usuario?> buscarUsuario(int id) async {
-    try {
-      final responseBody = await get('usuario/$id');
+  /// Faz o login e guarda o token da sessão. A API devolve o token e o usuário numa única resposta.
+  /// Lança [ApiException] se o e-mail ou a senha estiverem errados ou se a API estiver fora do ar.
+  Future<Usuario> loginUsuario(String email, String senha) async {
+    final dados = await post(
+      'usuario/login',
+      {'email': email, 'senha': senha},
+      autenticada: false,
+    ) as Map<String, dynamic>;
 
-      if (responseBody.containsKey('recordset') &&
-          responseBody['recordset'] is List &&
-          responseBody['recordset'].isNotEmpty) {
-        final Map<String, dynamic> usuarioJsonMap =
-            responseBody['recordset'][0];
-        final Usuario usuario = Usuario.fromJson(usuarioJsonMap);
+    definirToken(dados['token'] as String);
 
-        if (usuario.foto.isEmpty) {
-          return usuario.copyWith(foto: DEFAULT_IMAGE_URL);
-        }
-        return usuario;
-      }
-
-      print('Erro: O array "recordset" está vazio ou mal formatado.');
-      return null;
-    } catch (e) {
-      print('Ocorreu um erro na busca do usuário: $e');
-      return null;
+    final usuario = Usuario.fromJson(dados['usuario'] as Map<String, dynamic>);
+    if (usuario.foto.isEmpty) {
+      return usuario.copyWith(foto: DEFAULT_IMAGE_URL);
     }
+    return usuario;
   }
 
-  Future<Usuario?> atualizarUsuario(Usuario usuario) async {
-    try {
-      final responseBody = await patch(
-        'usuario',
-        body: {
-          "id": usuario.idUsuario,
-          "nome": usuario.nome,
-          "email": usuario.email,
-          "senha": usuario.senha,
-          "foto": usuario.foto,
-          "public_id": usuario.publicId,
-        },
-      );
+  /// Atualiza nome, e-mail e foto do usuário logado (a senha não é alterada por aqui).
+  /// Devolve o usuário como ficou na API; lança [ApiException] se a atualização falhar.
+  Future<Usuario> atualizarUsuario(Usuario usuario) async {
+    final dados = await patch(
+      'usuario',
+      body: {
+        'nome': usuario.nome,
+        'email': usuario.email,
+        'foto': usuario.foto,
+        'publicId': usuario.publicId,
+      },
+    ) as Map<String, dynamic>;
 
-      if (responseBody.containsKey('recordset') &&
-          responseBody['recordset'] is List &&
-          responseBody['recordset'].isNotEmpty) {
-        final Map<String, dynamic> usuarioJsonMap =
-            responseBody['recordset'][0];
-        return Usuario.fromJson(usuarioJsonMap);
-      }
-
-      print("Usuário atualizado com sucesso: $responseBody");
-      return usuario;
-    } catch (e) {
-      print('Ocorreu um erro ao atualizar o usuário: $e');
-      return null;
-    }
-  }
-
-  Future<bool> loginUsuario(String email, String senha) async {
-    try {
-      final data = {'email': email, 'senha': senha};
-      final response = await post("usuario/login", data);
-
-      if (response['message'] == 'LOGIN BEM-SUCEDIDO') {
-        return true;
-      } else {
-        return false;
-      }
-    } catch (e) {
-      print('Erro no login: $e');
-      return false;
-    }
+    return Usuario.fromJson(dados);
   }
 }

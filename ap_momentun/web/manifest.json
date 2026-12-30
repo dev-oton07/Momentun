@@ -1,11 +1,11 @@
 {
-    "name": "ap_momentun",
-    "short_name": "ap_momentun",
+    "name": "Momentum",
+    "short_name": "Momentum",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Momentum: aplicativo de lista de tarefas.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
